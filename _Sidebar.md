@@ -1,14 +1,14 @@
 **LibreTV 文档**
 
-- [[Home|首页]]
-- [[Architecture|架构]]
-- [[Deployment|部署]]
-- [[Configuration|配置]]
-- [[Data-Sources|数据源]]
-- [[Recommendations|首页推荐]]
-- [[Player|播放器]]
-- [[Proxy-Security|代理与安全]]
-- [[FAQ|FAQ]]
+- [首页](Home)
+- [架构](Architecture)
+- [部署](Deployment)
+- [配置](Configuration)
+- [数据源](Data-Sources)
+- [首页推荐](Recommendations)
+- [播放器](Player)
+- [代理与安全](Proxy-Security)
+- [FAQ](FAQ)
 
 **相关链接**
 
