@@ -13,5 +13,4 @@
 
 **相关链接**
 
-- [GitHub 仓库](https://github.com/bestZwei/LibreTV-Next)
-- [LibreSpark 上游](https://github.com/LibreSpark/LibreTV)
+- [GitHub 仓库](https://github.com/LibreSpark/LibreTV)
