@@ -5,6 +5,7 @@
 - [部署](Deployment)
 - [配置](Configuration)
 - [数据源](Data-Sources)
+- [直播 / IPTV](Live-IPTV)
 - [首页推荐](Recommendations)
 - [播放器](Player)
 - [代理与安全](Proxy-Security)
