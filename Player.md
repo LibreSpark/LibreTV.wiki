@@ -2,6 +2,8 @@
 
 播放器基于 ArtPlayer + hls.js，封装在 `src/components/player-shell.tsx`，页面入口为 `/watch` 路由。
 
+> 本文描述的是**点播**播放器。直播播放器（`live-player.tsx`，`/live` 页面，HLS + HTTP-FLV）是独立实现，见 [Live-IPTV](Live-IPTV)。
+
 ## 播放链接格式
 
 ```

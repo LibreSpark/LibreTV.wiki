@@ -29,6 +29,8 @@
 
 ## 代理（`GET /api/proxy/<encoded-url>`）
 
+> 直播流另有专用代理 `GET /api/live/stream/<encoded-url>`：仅对响应头设 15s 超时、body 无限时长流式透传（HTTP-FLV 长连接会被点播代理的全局超时切断）、不重试、manifest 重写以重定向后的最终 URL 为 base。SSRF 规则相同，`LIVE_ALLOW_PRIVATE=1` 可显式放行内网自建直播源（默认拒绝）。详见 [Live-IPTV](Live-IPTV)。
+
 ### 访问规则
 
 - **已登录**：可代理任意符合 SSRF 校验的目标（视频分片、key、JSON、图片）；
@@ -39,7 +41,7 @@
 ### SSRF 防护（双层）
 
 所有**由用户输入驱动的服务端出网请求**都走同一套校验（`checkUpstreamAllowed`）：
-`/api/proxy`、`/api/search`（采集站 API 地址）、`/api/detail`（采集站 API 地址与详情页根地址）。
+`/api/proxy`、`/api/live/stream`、`/api/live/probe`（直播源/频道地址，逐跳校验）、`/api/search`（采集站 API 地址）、`/api/detail`（采集站 API 地址与详情页根地址）、`/api/live/playlist` 与 `/api/live/epg`（订阅地址）。
 用户可填写的采集站地址同样是攻击面，只校验代理而放过搜索/详情会留下内网探测跳板。
 
 1. **字面量校验**（请求前）：协议白名单 http/https；主机名黑名单（localhost 等）；IPv4/IPv6 字面量直接比对私有段；
@@ -64,6 +66,6 @@
 
 - 速率限制为内存实现，多实例部署需换共享存储（Redis）；
 - SSRF 的 DNS 校验存在理论上的 TOCTOU 窗口（校验后、请求前 DNS 记录变更）；对公网部署建议叠加网络层出口限制；
-- 上游请求目前跟随 30x 跳转（`redirect: 'follow'`），SSRF 校验只覆盖首跳：目标域名若 301/302 到内网地址仍可绕过。改造为 `redirect: 'manual'` + 逐跳校验可彻底闭合；
-- 私有/保留地址一律拒绝，因此**部署在内网或本机（`localhost`、`192.168.x.x`）的采集站无法作为数据源使用**；
+- 上游请求采用 `redirect: 'manual'` 手动逐跳跟随，**每一跳都重新执行 SSRF 校验**（302 跳内网的绕过路径已闭合）；m3u8 重写以最终跳转 URL 为 base 解析相对地址；
+- 私有/保留地址一律拒绝，因此**部署在内网或本机（`localhost`、`192.168.x.x`）的采集站无法作为数据源使用**；直播流可显式设置 `LIVE_ALLOW_PRIVATE=1` 放行（自建 IPTV 场景），采集站无此开关；
 - 会话无法服务端主动吊销（无状态签名）；更换 `PROXY_SECRET` 或 `PASSWORD` 可使全部会话失效。
