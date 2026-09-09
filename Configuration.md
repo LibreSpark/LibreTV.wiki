@@ -12,6 +12,7 @@
 | `USER_AGENT` | 否 | Chrome UA | 代理请求使用的 UA（豆瓣防盗链等场景） |
 | `DEFAULT_SOURCES` | 否 | — | 预置采集站，JSON 数组，见下文 [预置采集站](#预置采集站default_sources) |
 | `DEFAULT_LIVE_SOURCES` | 否 | — | 预置直播源（M3U 订阅），JSON 数组，见下文 [预置直播源](#预置直播源default_live_sources) |
+| `DEFAULT_SUBSCRIPTIONS` | 否 | — | 预置数据源订阅（LibreTV-SourceList JSON 链接），JSON 数组，见下文 [预置数据源订阅](#预置数据源订阅default_subscriptions) |
 | `LIVE_ALLOW_PRIVATE` | 否 | `false` | 设为 `1` 时允许直播流代理访问内网/保留地址（自建 IPTV 场景，如 `http://192.168.x.x`），默认关闭以维持 SSRF 防护 |
 | `60S_API_BASE` | 否 | `https://60s.viki.moe` | 影视榜单推荐源（豆瓣周榜/百度热播）使用的 [60s API](https://github.com/vikiboss/60s) 实例地址。服务端每类榜单缓存 1 小时，官方公共实例限流下通常够用；高频使用可用 `docker run -d -p 4399:4399 vikiboss/60s:latest` 自部署后指向它 |
 | `DEBUG` | 否 | `false` | 调试日志 |
@@ -45,6 +46,21 @@ DEFAULT_LIVE_SOURCES=[{"name":"示例直播源","url":"https://example.com/list.
 - 首次出现时自动启用；用户停用后不会被反复勾回；
 - 解析失败告警并整体忽略。功能详见 [Live-IPTV](Live-IPTV)。
 
+### 预置数据源订阅（DEFAULT_SUBSCRIPTIONS）
+
+部署者无需把源列表内联进环境变量，只填 LibreTV-SourceList JSON 链接即可，首次访问自动为所有用户导入点播源与直播源：
+
+```bash
+DEFAULT_SUBSCRIPTIONS=["https://example.com/sources.json",{"url":"https://example.com/other.json","name":"备用清单"}]
+```
+
+- 数组元素为订阅 URL 字符串，或 `{url, name}` 对象（name 作为订阅条目显示名，可选）；
+- 自动导入走与手动订阅完全相同的流程：点播源默认勾选（成人过滤开启时跳过成人源）、直播源自动启用，均带「订阅」标识；
+- **同步时机**：首次自动导入后，超过 24 小时未同步的预置订阅会在启动阶段静默刷新一次；也可随时在设置中手动同步（⟳）；
+- **失败回退**：拉取失败时保留上次成功导入的数据，下次启动自动重试，不影响站点运行；
+- **用户删除**：同步成功过的预置订阅被用户删除后，不会被自动加回；从未同步成功的则会持续重试直至成功；
+- 远端清单由部署者自行托管（gist / 私有仓库 raw 均可），更新源列表无需修改容器配置或重启。
+
 ## 运行时设置（用户级）
 
 以下设置保存在每个用户浏览器的 localStorage（键 `libretv-settings`），通过「设置」抽屉修改：
@@ -64,7 +80,8 @@ DEFAULT_LIVE_SOURCES=[{"name":"示例直播源","url":"https://example.com/list.
 
 - 入口：设置 → 订阅与配置 → 数据源订阅；保存订阅地址、名称、上次同步时间；
 - 一份订阅可同时下发点播源与直播源，格式与行为见 [Data-Sources · 数据源订阅](Data-Sources#数据源订阅--分享)；
-- 同步为手动操作（订阅条目 **⟳**），远端列表更新后需手动刷新；删除订阅会移除其导入的两类源（含启用状态与最近观看），但**保留已收藏的频道**。
+- 同步为手动操作（订阅条目 **⟳**），远端列表更新后需手动刷新；部署者可通过 `DEFAULT_SUBSCRIPTIONS` 预置订阅，首次访问自动导入、超 24h 静默刷新，见上文 [预置数据源订阅](#预置数据源订阅default_subscriptions)；
+- 删除订阅会移除其导入的两类源（含启用状态与最近观看），但**保留已收藏的频道**。
 
 ### 播放与过滤
 
