@@ -8,9 +8,9 @@
 | --- | --- |
 | [Architecture](Architecture) | 系统架构、目录结构、数据流、技术选型说明 |
 | [Deployment](Deployment) | Docker / 手动部署、环境变量、升级指南 |
-| [Configuration](Configuration) | 环境变量详解、主题系统、数据源管理、配置导入导出 |
-| [Data-Sources](Data-Sources) | 采集站（Apple CMS）接入说明、自定义 API 格式、源订阅与分享 |
-| [Live-IPTV](Live-IPTV) | 直播 / IPTV：M3U 订阅、频道浏览、HLS/FLV 播放、节目单、批量测活 |
+| [Configuration](Configuration) | 环境变量详解、主题系统、点播源/直播源管理、数据源订阅、配置导入导出 |
+| [Data-Sources](Data-Sources) | 点播源（Apple CMS）接入说明、自定义 API 格式、数据源订阅与分享（一份 JSON 同时下发点播源与直播源） |
+| [Live-IPTV](Live-IPTV) | 直播 / IPTV：M3U 源（手动 / 订阅导入 / 预置）、频道浏览、HLS/FLV 播放、节目单、批量测活 |
 | [Recommendations](Recommendations) | 首页推荐源（豆瓣 / Bangumi / 影视榜单）、切换与自部署 |
 | [Player](Player) | 播放器功能、快捷键、广告过滤、代理回退、进度与历史 |
 | [Proxy-Security](Proxy-Security) | 代理鉴权设计、SSRF 防护、安全模型与旧版对比 |
@@ -37,7 +37,7 @@ PASSWORD=dev-password npm run dev   # http://localhost:8080
 - **智能回退**：视频直连失败（CORS / 防盗链）时自动改走内置代理重试
 - **进度同步**：播放进度与观看历史存于本机 IndexedDB，精确到秒的续播
 - **换源测速**：跨源搜索同名资源并测速排序，一键切换保留集数位置
-- **源测试与订阅**：一键探活数据源；订阅远程源列表（LibreTV-SourceList JSON），可导出分享
+- **源测试与订阅**：一键探活点播源与直播源；一份订阅 JSON 可同时下发点播源与直播源，可导出分享
 - **首页推荐**：豆瓣 / Bangumi 新番 / 影视榜单三源可选，服务端直连 + 缓存，免 key 免配置
 - **亮暗主题**：跟随系统 / 手动切换，无首屏闪烁
 - **PWA**：可安装到桌面 / 主屏幕

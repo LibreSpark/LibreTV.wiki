@@ -8,7 +8,7 @@
 | 语言 | TypeScript（strict） | 全量类型覆盖 |
 | 样式 | Tailwind CSS（构建期编译）+ CSS 变量主题 | 亮暗双主题，`darkMode: 'class'` |
 | 数据获取 | TanStack Query | 搜索/详情/推荐数据的缓存、重试、失效 |
-| 客户端状态 | Zustand（persist → localStorage） | 数据源列表与播放设置 |
+| 客户端状态 | Zustand（persist → localStorage） | 点播源/直播源列表、订阅与播放设置 |
 | 持久化 | Dexie（IndexedDB） | 观看历史、播放进度、搜索历史 |
 | 播放 | ArtPlayer + hls.js | 广告过滤 loader、代理回退 |
 
@@ -74,7 +74,7 @@ libretv/
 | `douban-section.tsx` | 首页推荐区（RecommendSection）：豆瓣 / Bangumi / 影视榜单三源按设置分支渲染 |
 | `video-card.tsx` | 搜索结果卡片 / 豆瓣卡片（封面多级降级） |
 | `detail-modal.tsx` | 详情弹窗（海报 + 元信息 + 剧集 + 复制链接） |
-| `source-manager.tsx` | 设置抽屉：数据源 CRUD、过滤开关、封面加载方式、配置导入导出 |
+| `source-manager.tsx` | 设置抽屉：点播源 CRUD、数据源订阅（点播源 + 直播源）、过滤开关、封面加载方式、配置导入导出 |
 | `history-panel.tsx` | 观看历史抽屉（Dexie liveQuery 实时刷新） |
 | `player-shell.tsx` | ArtPlayer/HLS 封装：广告过滤、快捷键、长按倍速、代理回退 |
 | `live-player.tsx` | 直播播放器（独立于点播）：协议分发（hls.js/mpegts.js 动态加载）、代理回退、H.265 提示 |
@@ -96,7 +96,7 @@ libretv/
   │← {list, failures[]} ──────│ 合并/去重/排序/成人过滤      │
 ```
 
-- 客户端把自定义数据源配置随请求上传（数据源配置仅存于用户浏览器）；
+- 客户端把自定义点播源配置随请求上传（源配置仅存于用户浏览器）；
 - 单源失败进入 `failures`，不影响其他源结果；
 - React Query 以 `['search', wd, selectedKeys, filter]` 为缓存键。
 
@@ -105,7 +105,7 @@ libretv/
 ```
 /watch?source=key&id=vodId&index=n&title=..&sourceUrl=..
   │
-  ├─ resolveSource(): 从 Zustand store 取数据源配置（URL 参数兜底，支持分享链接）
+  ├─ resolveSource(): 从 Zustand store 取点播源配置（URL 参数兜底，支持分享链接）
   ├─ GET /api/detail → episodes[] → 当前集 URL
   └─ PlayerShell(ArtPlayer+hls)
        ├─ 直连 m3u8

@@ -8,7 +8,7 @@
 
 ```
 /watch?source=custom_0&id=20717&index=0&title=流浪地球&sourceUrl=https://..
-        └─数据源 key    └─影片 id   └─集数     └─标题        └─数据源地址（分享链接兜底）
+        └─点播源 key    └─影片 id   └─集数     └─标题        └─点播源地址（分享链接兜底）
 ```
 
 - `source` + `id` 存在时：从 `/api/detail` 拉取剧集列表，`index` 指定当前集；

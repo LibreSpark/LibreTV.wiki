@@ -12,18 +12,24 @@ LibreTV 的直播模块：解析 M3U 订阅，在 `/live` 页面按分组浏览�
 
 ## 添加直播源
 
-设置 → 直播源 → 「添加直播源」：
+直播源有三个来源：
+
+1. **手动添加**：设置 → 直播源 → 填入 M3U 地址 → 「添加直播源」；
+2. **订阅导入**：设置 → 订阅与配置 → 数据源订阅，订阅 JSON 里的 `liveSources` 会与点播源一起导入，见 [Data-Sources](Data-Sources#数据源订阅--分享)；
+3. **部署者预置**：`DEFAULT_LIVE_SOURCES` 环境变量，行为对齐点播源的 `DEFAULT_SOURCES`（首次自动启用、用户可停用、不可删除），见 [Configuration](Configuration)。
+
+手动添加的字段：
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| M3U 订阅地址 | 是 | 形如 `https://example.com/list.m3u`，服务端拉取并解析 |
-| 名称 | 否 | 显示用名称，缺省时用订阅地址主机名 |
+| M3U 地址 | 是 | 形如 `https://example.com/list.m3u`，服务端拉取并解析 |
+| 名称 | 否 | 显示用名称，缺省时用地址主机名 |
 | EPG 节目单地址 | 否 | XMLTV 格式（`xml` / `xml.gz`），用于节目单展示 |
 
 - 添加后自动**探活**：拉取解析并显示频道数量（`✓ 143 频道` / `✗ 失败`）；
 - 每个源前的 **勾选框** 控制启用/停用：停用后 `/live` 页不再聚合该源的频道（无需删除）；
-- **⇩** 导出：把该订阅解析后的内容导出为标准 M3U 文件，供 PotPlayer / VLC / TiMiMate 等外部播放器使用；
-- 预置：部署者可通过 `DEFAULT_LIVE_SOURCES` 环境变量下发，行为对齐采集站的 `DEFAULT_SOURCES`（首次自动启用、用户可停用、不可删除），见 [Configuration](Configuration)。
+- **⇩** 导出：把该源解析后的内容导出为标准 M3U 文件，供 PotPlayer / VLC / TiMiMate 等外部播放器使用；
+- 来自订阅的源带 **「订阅」** 标识：以远端列表为准，不可单独删除（点击会提示去订阅区操作），同步时整体替换其名称/地址/EPG；只有删除整个订阅才会移除该源，且**已收藏的频道会保留**。
 
 ### 公开测试源
 
@@ -97,4 +103,5 @@ EPG 可搭配 `https://epg.pw/xmltv/epg_CN.xml`（注意：不同源的 `tvg-id`
 - 直播流代理 `/api/live/stream/[url]` 与点播 `/api/proxy` 分离：**仅对响应头设 15s 超时**，body 无限时长流式透传（HTTP-FLV 是单一长连接，点播代理的全局 8s 超时会切断它）；不重试；`Cache-Control: no-store, no-transform`；客户端断开即 abort 上游；
 - m3u8 重写以**重定向后的最终 URL** 为 base（gslb 调度源 302 后路径会变，用入口 URL 解析相对分片地址会 404）；
 - 每一跳强制 SSRF 校验；`LIVE_ALLOW_PRIVATE=1` 可显式放行内网自建源（默认关闭），见 [Proxy-Security](Proxy-Security)；
-- 状态存储：直播订阅 / 启用状态 / 收藏 / 最近观看在 zustand persist（localStorage `libretv-settings`）；频道列表不落库，每次进入页面从服务端缓存拉取。
+- 状态存储：直播源（含 `fromSubscription` 归属字段）、启用状态、收藏、最近观看（含 `sourceUrl`）在 zustand persist（localStorage `libretv-settings`）；频道列表不落库，每次进入页面从服务端缓存拉取；
+- SSRF：M3U 列表拉取与流代理统一走直播策略 `checkLiveUrlAllowed`，`LIVE_ALLOW_PRIVATE=1` 对**拉列表与拉流两个阶段**同时生效（此前仅拉流阶段生效），见 [Proxy-Security](Proxy-Security)。
