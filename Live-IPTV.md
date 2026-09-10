@@ -51,7 +51,7 @@ EPG 可搭配 `https://epg.pw/xmltv/epg_CN.xml`（注意：不同源的 `tvg-id`
 | 视图 tab | 全部 / 收藏（星标）/ 最近（自动记录，上限 20 条） |
 | 分组标签条 | 按 M3U 的 `group-title` 横向滑动筛选 |
 | 搜索 | 匹配频道名与 `tvg-id` |
-| 批量测活 | **⚡ 测活**：分片级探测当前筛选范围的频道（见下文），频道名前显示状态点；探测完成后可点「仅可用 N」只看可用频道 |
+| 批量测活 | **⚡ 测活**：分片级探测当前筛选范围的频道（见下文），频道名前显示状态点；结果 **6 小时内有效**，重复点击只补测失效/未测的频道；可点「仅可用 N」只看可用频道 |
 
 大列表渐进渲染（每次 300 条），数千频道的全量列表不会卡顿。
 
@@ -72,12 +72,31 @@ EPG 可搭配 `https://epg.pw/xmltv/epg_CN.xml`（注意：不同源的 `tvg-id`
 
 侧栏「⚡ 测活」触发 `POST /api/live/probe`：
 
+### 探测方式
+
 - **单级探测（仅 manifest 可访问）不可信**：大量源 manifest 正常但分片请求被拒（token/Referer 校验、源瞬断）。因此探测追到真实分片：
   `m3u8 →（master 则穿透第一个 variant）→ media playlist → 第一个分片`，分片以 `Range: bytes=0-1` 轻量请求，拿到响应头即断开；
-- 状态点含义：🟢 绿 = 分片级可达（最可信；悬浮显示延迟）；🔴 红 = 不可达（悬浮显示原因）；无点 = 未探测；
-- 空播放列表（直播源刚启动）降级为「manifest 可用」；FLV 直链为单级 `head` 探测；
-- 限制：单批 50 条、服务端并发 8、单条 5s 超时；客户端每批 10 条顺序发送（前端单轮上限 400 条）；
-- 结果为 best-effort：网络可达 ≠ 一定能播（H.265 编码、Geo-block 只能在播放阶段暴露）。结果不持久化，公共源波动大，建议观看前对目标分组重新测活。
+- 请求携带**源站 Referer**，避免源校验 Referer 时把可播的频道误判为不可用；
+- 校验 `#EXTM3U` 前缀与直链 `content-type`：返回 200 的 HTML/JSON 错误页不会被判为可用；
+- `LIVE_ALLOW_PRIVATE=1` 时自建内网 IPTV 同样能测通（与播放代理同一套 SSRF 口径）。
+
+### 结果含义
+
+- 状态点：🟢 绿 = 可达（最可信）；🔴 红 = 不可达；无点 = 未探测；
+- 悬浮 tooltip 显示探测深度与耗时：`分片可用 · 分片耗时 320ms` / `直链可达` / `manifest 可用`（空播放列表降级）；
+- **H.265 徽章**：master playlist 声明 `hvc1/hev1` 编码时，频道名旁显示琥珀色 `H.265` 标记——这类频道测活会通过，但 Chromium 内核通常无法解码，需用 Edge / Safari。
+
+### 性能与缓存
+
+- 服务端：每个频道 6s **整体时间预算**（分片级上限 2.5s），并发 16；结果带短 TTL 缓存（成功 10 分钟 / 失败 2 分钟），多用户重复测活不重复请求上游；
+- 流式返回：`?stream=1` 以 NDJSON 逐条推送，命中缓存的立即回包，前端状态点**边测边亮**；不带该参数仍返回整批 JSON；
+- 客户端：每批 50 条、2 批并行（单轮上限 400 条），结果 200ms 节流合并写回；重新测活会中断在途请求；
+- 浏览器端结果**持久化 6 小时**（localStorage，随 `libretv-settings`）：刷新页面、重进直播页都直接显示上次状态；点「清除结果」可手动清空。
+
+### 局限
+
+- 结果为 best-effort：网络可达 ≠ 一定能播，H.265 编码、Geo-block、播放器解码能力只能在播放阶段暴露（H.265 已尽量提前用徽章提示）；
+- 公共源波动大，超过 6 小时或源异常时重新测活即可。
 
 ## 节目单（EPG）
 
@@ -94,7 +113,7 @@ EPG 可搭配 `https://epg.pw/xmltv/epg_CN.xml`（注意：不同源的 `tvg-id`
 
 1. **测活**：侧栏对当前分组「⚡ 测活」，红色频道直接跳过；
 2. **看状态码**：播放失败提示中的 `HTTP 403` 多为 token/防盗链，`HTTP 404` 多为源瞬断，超时多为源已死；
-3. **换浏览器试 H.265**：黑屏但测活绿色，多半是 HEVC 编码——用 Edge / Safari 或支持 HEVC 的环境打开；
+3. **看 H.265 徽章 / 换浏览器**：黑屏但测活绿色，多半是 HEVC 编码（列表会显示 `H.265` 徽章）——用 Edge / Safari 或支持 HEVC 的环境打开；
 4. **代理回退**：出现「直连失败，改用代理重试」说明源有 CORS/防盗链，代理通常可解；代理也失败时注意该源可能限制服务器 IP 访问；
 5. **确认编码与地区**：`[Geo-blocked]` 频道跨地区无法播放；`[Not 24/7]` 频道仅在部分时段有信号。
 
@@ -103,5 +122,6 @@ EPG 可搭配 `https://epg.pw/xmltv/epg_CN.xml`（注意：不同源的 `tvg-id`
 - 直播流代理 `/api/live/stream/[url]` 与点播 `/api/proxy` 分离：**仅对响应头设 15s 超时**，body 无限时长流式透传（HTTP-FLV 是单一长连接，点播代理的全局 8s 超时会切断它）；不重试；`Cache-Control: no-store, no-transform`；客户端断开即 abort 上游；
 - m3u8 重写以**重定向后的最终 URL** 为 base（gslb 调度源 302 后路径会变，用入口 URL 解析相对分片地址会 404）；
 - 每一跳强制 SSRF 校验；`LIVE_ALLOW_PRIVATE=1` 可显式放行内网自建源（默认关闭），见 [Proxy-Security](Proxy-Security)；
-- 状态存储：直播源（含 `fromSubscription` 归属字段）、启用状态、收藏、最近观看（含 `sourceUrl`）在 zustand persist（localStorage `libretv-settings`）；频道列表不落库，每次进入页面从服务端缓存拉取；
-- SSRF：M3U 列表拉取与流代理统一走直播策略 `checkLiveUrlAllowed`，`LIVE_ALLOW_PRIVATE=1` 对**拉列表与拉流两个阶段**同时生效（此前仅拉流阶段生效），见 [Proxy-Security](Proxy-Security)。
+- 测活复用同一 SSRF 口径：`fetch` 内部逐跳校验，测活不再重复预检；解析出的相对地址一律以重定向后的最终 URL 为 base；
+- 状态存储：直播源（含 `fromSubscription` 归属字段）、启用状态、收藏、最近观看（含 `sourceUrl`）、**测活结果**（6 小时 TTL）均在 zustand persist（localStorage `libretv-settings`）；频道列表不落库，每次进入页面从服务端缓存拉取；
+- SSRF：M3U 列表拉取、测活与流代理统一走直播策略 `checkLiveUrlAllowed`，`LIVE_ALLOW_PRIVATE=1` 对**拉列表、测活与拉流三个阶段**同时生效，见 [Proxy-Security](Proxy-Security)。
