@@ -34,7 +34,10 @@
 ### 访问规则
 
 - **已登录**：可代理任意符合 SSRF 校验的目标（视频分片、key、JSON、图片）；
-- **未登录**：仅放行豆瓣域（`douban.com` / `doubanio.com` 及其子域）下的图片类目标，用于登录页前的封面展示；其余一律 401。
+- **未登录**：仅放行公开图片 CDN 白名单内的图片类目标，用于登录页前的封面展示；其余一律 401。当前白名单：
+  - `douban.com` / `doubanio.com` 及其子域（豆瓣封面需 Referer 伪装，代理自动携带）；
+  - `doubanio.viki.moe` 及其子域（影视榜单 cover_proxy 镜像，兜底用）；
+  - `bgm.tv` 及其子域（Bangumi 封面，`lain.bgm.tv` 等）；
   > 判定按**完整域名**匹配（`host === 'douban.com' || host.endsWith('.douban.com')`），
   > 避免 `evil-douban.com` 这类后缀伪装绕过鉴权。
 

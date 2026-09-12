@@ -27,7 +27,7 @@ libretv/
 │   │   └── api/                    # 服务端 Route Handlers
 │   │       ├── auth/route.ts       # 登录/登出/会话状态
 │   │       ├── status/route.ts     # 站点状态（含预置采集站/直播源下发）
-│   │       ├── search/route.ts     # 聚合搜索（并行 + 失败隔离 + 过滤）
+│   │       ├── search/route.ts     # 聚合搜索（?stream=1 NDJSON 逐源推送 + 源级总死线 + 过滤）
 │   │       ├── detail/route.ts     # 详情（列表接口 → 详情页 HTML 降级）
 │   │       ├── douban/route.ts     # 豆瓣推荐（直连 + 缓存 + 代理降级）
 │   │       ├── bangumi/calendar/   # Bangumi 每日放送（免 key）
@@ -40,7 +40,7 @@ libretv/
 │   │           └── stream/[url]/   # 直播流长连接代理（响应头 15s 超时，body 不限时长）
 │   ├── components/                 # UI 组件（见下）
 │   └── lib/                        # 纯逻辑库（可单元测试）
-│       ├── cms-parser.ts           # Apple CMS 解析（列表/详情/详情页爬取）
+│       ├── cms-parser.ts           # Apple CMS 解析（列表/详情/详情页爬取；兼容无结果返回 list:null 的源）
 │       ├── m3u-parser.ts           # M3U 直播播放列表解析（tvg-id/logo/分组、去重）
 │       ├── xmltv.ts                # XMLTV 解析（gzip、时区、时间窗裁剪、当前/下一档）
 │       ├── live-cache.ts           # 直播大对象 TTL 缓存（EPG，独立于通用缓存）
@@ -52,9 +52,9 @@ libretv/
 │       ├── douban.ts               # 豆瓣数据获取（降级链 + TTL 缓存）
 │       ├── bangumi.ts              # Bangumi 每日放送（免 key，星期分组）
 │       ├── douban-weekly.ts        # 影视榜单聚合（60s API，六个榜单归一化）
-│       ├── fetch-utils.ts          # 超时/重试/内存缓存/最终重定向 URL
+│       ├── fetch-utils.ts          # 超时/重试/内存缓存/最终重定向 URL（支持外部 signal 与单次超时合并中断）
 │       ├── db.ts                   # Dexie schema 与历史/进度 CRUD
-│       ├── store.ts                # Zustand 全局设置（含直播订阅/收藏/最近）
+│       ├── store.ts                # Zustand 全局设置（含直播订阅/收藏/最近、点播源健康度与自动停用）
 │       ├── client-api.ts           # 客户端 API 封装（401 → 全局登录框）
 │       └── utils.ts                # 时间格式化、图片代理 URL、sha256 等
 ├── docs/                           # 本 Wiki
@@ -70,11 +70,11 @@ libretv/
 | `theme.tsx` | 亮暗主题上下文与三态切换按钮（light/dark/system） |
 | `auth.tsx` | 认证上下文；监听全局 401 事件弹出登录框 |
 | `header.tsx` | 顶部导航 + 通用抽屉（Drawer）骨架 |
-| `search`（page.tsx 内联） | 搜索框、历史 chips、结果网格、空态引导 |
+| `search`（page.tsx 内联） | 搜索框、历史 chips、结果网格（流式逐源增量渲染 + 超时/失败源标识）、空态引导 |
 | `douban-section.tsx` | 首页推荐区（RecommendSection）：豆瓣 / Bangumi / 影视榜单三源按设置分支渲染 |
 | `video-card.tsx` | 搜索结果卡片 / 豆瓣卡片（封面多级降级） |
 | `detail-modal.tsx` | 详情弹窗（海报 + 元信息 + 剧集 + 复制链接） |
-| `source-manager.tsx` | 设置抽屉：点播源 CRUD、数据源订阅（点播源 + 直播源）、过滤开关、封面加载方式、配置导入导出 |
+| `source-manager.tsx` | 设置抽屉：点播源 CRUD 与健康徽章/自动停用恢复、数据源订阅（点播源 + 直播源）、首页与内容过滤、封面加载方式、配置导入导出 |
 | `history-panel.tsx` | 观看历史抽屉（Dexie liveQuery 实时刷新） |
 | `player-shell.tsx` | ArtPlayer/HLS 封装：广告过滤、快捷键、长按倍速、代理回退 |
 | `live-player.tsx` | 直播播放器（独立于点播）：协议分发（hls.js/mpegts.js 动态加载）、代理回退、H.265 提示 |
@@ -90,14 +90,19 @@ libretv/
 
 ```
 浏览器                      服务端                        上游
-  │ POST /api/search          │                            │
-  │ {wd, sources[], filter}   │── 并行 fetch（8s 超时）────→│ 采集站 ×N
-  │                           │← JSON ─────────────────────│
-  │← {list, failures[]} ──────│ 合并/去重/排序/成人过滤      │
+  │ POST /api/search?stream=1│                            │
+  │ {wd, sources[], filter}  │── 并行 fetch（页 8s 超时）──→│ 采集站 ×N
+  │                          │   每源受总死线约束（默认 10s）│
+  │← NDJSON {type:'source'}  │── 每源结算即推送 ────────────│
+  │← NDJSON {type:'done'}    │ 合并/去重/排序/成人过滤       │
 ```
 
+- 首页搜索走 **`?stream=1` NDJSON 流式模式**：每个源结算后立即推送 `{type:'source', sourceKey, ok, list, error?, timedOut?, ms}`，健康源的结果边到边渲染，不再等慢源超时；全部结算后推送聚合好的 `{type:'done', list, failures[]}` 并写入 60s 短缓存（缓存命中时只回一条 done 事件）；
+- 换源等场景走默认 JSON 模式，行为与旧版一致；
+- 每页请求 8s 超时；每个源另有总死线 `SEARCH_SOURCE_TIMEOUT_MS`（默认 10s），到点中断该源所有在途请求并标记 `timedOut: true`，坏源最多拖 10s；
 - 客户端把自定义点播源配置随请求上传（源配置仅存于用户浏览器）；
-- 单源失败进入 `failures`，不影响其他源结果；
+- 单源失败进入 `failures`（带 `timedOut` 标识，前端以 ⏱ 超时 / ✗ 失败区分展示），不影响其他源结果；
+- 逐源结果同时滚动更新健康度（见 [Data-Sources · 源可用性](Data-Sources#源可用性测试与自动停用)），连续失败的源自动停用；
 - React Query 以 `['search', wd, selectedKeys, filter]` 为缓存键。
 
 ### 播放
