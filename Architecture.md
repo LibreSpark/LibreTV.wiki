@@ -69,20 +69,25 @@ libretv/
 | `providers.tsx` | QueryClient + Theme + Toast + Auth 四层 Provider 嵌套 |
 | `theme.tsx` | 亮暗主题上下文与三态切换按钮（light/dark/system） |
 | `auth.tsx` | 认证上下文；监听全局 401 事件弹出登录框 |
-| `header.tsx` | 顶部导航 + 通用抽屉（Drawer）骨架 |
+| `header.tsx` | 顶部导航（Logo / 搜索 / 历史 / 设置入口） |
+| `drawer.tsx` | 通用右侧抽屉骨架：滚动锁、焦点圈闭、水平滑入/退出、单滚动区布局 |
+| `icon.tsx` | 统一 SVG 图标集（替代散落各处的 Unicode 符号） |
+| `confirm-dialog.tsx` | 破坏性操作确认弹窗（分级确认中的「重操作」） |
 | `search`（page.tsx 内联） | 搜索框、历史 chips、结果网格（流式逐源增量渲染 + 超时/失败源标识）、空态引导 |
 | `douban-section.tsx` | 首页推荐区（RecommendSection）：豆瓣 / Bangumi / 影视榜单三源按设置分支渲染 |
 | `video-card.tsx` | 搜索结果卡片 / 豆瓣卡片（封面多级降级） |
 | `detail-modal.tsx` | 详情弹窗（海报 + 元信息 + 剧集 + 复制链接） |
-| `source-manager.tsx` | 设置抽屉：点播源 CRUD 与健康徽章/自动停用恢复、数据源订阅（点播源 + 直播源）、首页与内容过滤、封面加载方式、配置导入导出 |
-| `history-panel.tsx` | 观看历史抽屉（Dexie liveQuery 实时刷新） |
+| `source-manager.tsx` | 设置抽屉：顶部两级导航（源管理：点播源 / 直播源 / 数据源订阅 · 偏好设置 · 数据：配置导入导出）；点播源面板含搜索、批量选择、批量测活与撤销删除，配置导入导出在导入前预览确认 |
+| `settings-shared.tsx` | 设置面板共享件：标题/开关/下拉/空态/搜索框/探活徽章/健康度徽章 |
+| `history-panel.tsx` | 观看历史抽屉（Dexie liveQuery 实时刷新；清空需确认、单条可撤销） |
 | `player-shell.tsx` | ArtPlayer/HLS 封装：广告过滤、快捷键、长按倍速、代理回退 |
 | `live-player.tsx` | 直播播放器（独立于点播）：协议分发（hls.js/mpegts.js 动态加载）、代理回退、H.265 提示 |
 | `live-channel-list.tsx` | 直播频道侧栏：分组标签条、搜索、收藏/最近、批量测活状态点与筛选 |
 | `live-epg-panel.tsx` | 节目单面板：当前节目进度、接下来列表、按需查询 |
-| `live-source-manager.tsx` | 设置抽屉「直播源」分区：订阅增删、探活、启用勾选、导出 .m3u |
+| `live-source-manager.tsx` | 设置抽屉「直播源」面板：订阅增删（删除支持撤销）、搜索/筛选、批量启用、探活、导出 .m3u |
+| `use-source-probe.ts` | 点播源批量测活 hook：受控并发、进度回传、可取消，结果写入统一健康度 |
 | `switch-source.tsx` | 换源面板：跨源搜索 → 同名匹配 → 测速排序 → 切换 |
-| `toast.tsx` | 并行堆叠 Toast + 全局 Loading 遮罩 |
+| `toast.tsx` | 并行堆叠 Toast + 全局 Loading 遮罩；支持「撤销」操作按钮与自定义时长 |
 
 ## 数据流
 

@@ -14,8 +14,8 @@ LibreTV 的直播模块：解析 M3U 订阅，在 `/live` 页面按分组浏览�
 
 直播源有三个来源：
 
-1. **手动添加**：设置 → 直播源 → 填入 M3U 地址 → 「添加直播源」；
-2. **订阅导入**：设置 → 订阅与配置 → 数据源订阅，订阅 JSON 里的 `liveSources` 会与点播源一起导入，见 [Data-Sources](Data-Sources#数据源订阅--分享)；
+1. **手动添加**：设置 → 源管理 → 直播源 → 填入 M3U 地址 → 「添加直播源」；
+2. **订阅导入**：设置 → 源管理 → 数据源订阅，订阅 JSON 里的 `liveSources` 会与点播源一起导入，见 [Data-Sources](Data-Sources#数据源订阅--分享)；
 3. **部署者预置**：`DEFAULT_LIVE_SOURCES` 环境变量，行为对齐点播源的 `DEFAULT_SOURCES`（首次自动启用、用户可停用、不可删除），见 [Configuration](Configuration)。
 
 手动添加的字段：
