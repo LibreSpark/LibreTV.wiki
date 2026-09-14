@@ -49,7 +49,7 @@ DEFAULT_LIVE_SOURCES=[{"name":"示例直播源","url":"https://example.com/list.
 
 ### 预置数据源订阅（DEFAULT_SUBSCRIPTIONS）
 
-部署者无需把源列表内联进环境变量，只填 LibreTV-SourceList JSON 链接即可，首次访问自动为所有用户导入点播源与直播源：
+部署者无需把源列表内联进环境变量，只填 LibreTV-SourceList JSON 链接即可，首次访问自动为所有用户导入点播源与直播源（也接受 TVBOX 配置地址，见 [Data-Sources · 兼容 TVBOX 配置](Data-Sources#兼容-tvbox-配置)）：
 
 ```bash
 DEFAULT_SUBSCRIPTIONS=["https://example.com/sources.json",{"url":"https://example.com/other.json","name":"备用清单"}]
@@ -81,7 +81,7 @@ DEFAULT_SUBSCRIPTIONS=["https://example.com/sources.json",{"url":"https://exampl
 ### 数据源订阅
 
 - 入口：设置 → 订阅与配置 → 数据源订阅；保存订阅地址、名称、上次同步时间；
-- 一份订阅可同时下发点播源与直播源，格式与行为见 [Data-Sources · 数据源订阅](Data-Sources#数据源订阅--分享)；
+- 一份订阅可同时下发点播源与直播源，订阅地址兼容 LibreTV-SourceList JSON 与 TVBOX 配置，格式与行为见 [Data-Sources · 数据源订阅](Data-Sources#数据源订阅--分享)；
 - 同步为手动操作（订阅条目 **⟳**），远端列表更新后需手动刷新；部署者可通过 `DEFAULT_SUBSCRIPTIONS` 预置订阅，首次访问自动导入、超 24h 静默刷新，见上文 [预置数据源订阅](#预置数据源订阅default_subscriptions)；
 - 删除订阅会移除其导入的两类源（含启用状态与最近观看），但**保留已收藏的频道**。
 
