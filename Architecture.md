@@ -32,6 +32,8 @@ libretv/
 │   │       ├── douban/route.ts     # 豆瓣推荐（直连 + 缓存 + 代理降级）
 │   │       ├── bangumi/calendar/   # Bangumi 每日放送（免 key）
 │   │       ├── hot-list/route.ts   # 影视榜单（60s API：豆瓣周榜 + 百度热播）
+│   │       ├── source-list/route.ts# 订阅拉取（自动识别 LibreTV 源列表 / TVBOX 配置）
+│   │       ├── publish/route.ts    # 源列表发布到公开粘贴板，返回订阅链接
 │   │       ├── proxy/[url]/route.ts# 点播流式代理（SSRF 防护 + m3u8 重写）
 │   │       └── live/               # 直播模块 API
 │   │           ├── playlist/       # M3U 订阅拉取解析（缓存 10min + format=m3u 导出）
@@ -46,6 +48,10 @@ libretv/
 │       ├── live-cache.ts           # 直播大对象 TTL 缓存（EPG，独立于通用缓存）
 │       ├── env-sources.ts          # DEFAULT_SOURCES 环境变量解析
 │       ├── env-live-sources.ts     # DEFAULT_LIVE_SOURCES 环境变量解析
+│       ├── source-list.ts          # 订阅格式（LibreTV-SourceList）归一化与上限控制
+│       ├── tvbox-parser.ts         # TVBOX 配置兼容解析（sites/lives → 本站源结构）
+│       ├── subscription-sync.ts    # 订阅同步流程（拉取 → 归一化 → 写入 store 与同步状态）
+│       ├── source-list-publish.ts  # 源列表发布到公开粘贴板（多后端降级 + 超时控制）
 │       ├── m3u8.ts                 # m3u8 重写与广告过滤
 │       ├── ssrf.ts                 # 内网地址识别与 DNS 校验
 │       ├── auth.ts                 # 会话签名/校验、登录限流
@@ -73,12 +79,15 @@ libretv/
 | `drawer.tsx` | 通用右侧抽屉骨架：滚动锁、焦点圈闭、水平滑入/退出、单滚动区布局 |
 | `icon.tsx` | 统一 SVG 图标集（替代散落各处的 Unicode 符号） |
 | `confirm-dialog.tsx` | 破坏性操作确认弹窗（分级确认中的「重操作」） |
-| `search`（page.tsx 内联） | 搜索框、历史 chips、结果网格（流式逐源增量渲染 + 超时/失败源标识）、空态引导 |
+| `search`（page.tsx 内联） | 搜索框（聚焦展开历史下拉、与浮层拼成同一面板）、结果网格（流式逐源增量渲染 + 超时/失败源标识）、空态引导 |
+| `search-history.tsx` | 最近搜索下拉：`useSearchHistory`（聚焦/过滤/键盘选择/外部点击收起/删除与可撤销清空）+ 浮层组件，首页与顶栏共用 |
 | `douban-section.tsx` | 首页推荐区（RecommendSection）：豆瓣 / Bangumi / 影视榜单三源按设置分支渲染 |
 | `video-card.tsx` | 搜索结果卡片 / 豆瓣卡片（封面多级降级） |
 | `detail-modal.tsx` | 详情弹窗（海报 + 元信息 + 剧集 + 复制链接） |
-| `source-manager.tsx` | 设置抽屉：顶部两级导航（源管理：点播源 / 直播源 / 数据源订阅 · 偏好设置 · 数据：配置导入导出）；点播源面板含搜索、批量选择、批量测活与撤销删除，配置导入导出在导入前预览确认 |
-| `settings-shared.tsx` | 设置面板共享件：标题/开关/下拉/空态/搜索框/探活徽章/健康度徽章 |
+| `source-manager.tsx` | 设置抽屉：顶部两级导航（源管理：点播源 / 直播源 / 数据源订阅 · 偏好设置 · 数据：配置导入导出）；点播源面板含搜索、批量选择、批量测活与撤销删除；数据源订阅面板含整体启停开关、「导出数据源」与「发布为链接」；配置导入导出在导入前预览确认 |
+| `settings-shared.tsx` | 设置面板共享件：标题/开关（`Switch`，设置项与订阅行共用）/下拉/空态/搜索框/探活徽章/健康度徽章（含「订阅已停用」提示） |
+| `states.tsx` | 状态占位组件：空态 / 加载 / 错误，统一图标与文案层级 |
+| `use-focus-trap.ts` | 焦点圈闭 hook：抽屉与弹窗内的 Tab 循环与初始聚焦 |
 | `history-panel.tsx` | 观看历史抽屉（Dexie liveQuery 实时刷新；清空需确认、单条可撤销） |
 | `player-shell.tsx` | ArtPlayer/HLS 封装：广告过滤、快捷键、长按倍速、代理回退 |
 | `live-player.tsx` | 直播播放器（独立于点播）：协议分发（hls.js/mpegts.js 动态加载）、代理回退、H.265 提示 |
@@ -107,7 +116,8 @@ libretv/
 - 每页请求 8s 超时；每个源另有总死线 `SEARCH_SOURCE_TIMEOUT_MS`（默认 10s），到点中断该源所有在途请求并标记 `timedOut: true`，坏源最多拖 10s；
 - 客户端把自定义点播源配置随请求上传（源配置仅存于用户浏览器）；
 - 单源失败进入 `failures`（带 `timedOut` 标识，前端以 ⏱ 超时 / ✗ 失败区分展示），不影响其他源结果；
-- 逐源结果同时滚动更新健康度（见 [Data-Sources · 源可用性](Data-Sources#源可用性测试与自动停用)），连续失败的源自动停用；
+- 逐源结果同时滚动更新健康度（见 [Data-Sources · 源可用性](Data-Sources#源可用性测试与自动停用)），连续失败的源按阶梯自动停用（30 分钟 → 24 小时 → 长期，成功一次降一级）；
+- 参与搜索的源会先剔除两类：处于自动停用期的、以及所属订阅被整体停用的（后者是无损过滤，不改动勾选状态）；
 - React Query 以 `['search', wd, selectedKeys, filter]` 为缓存键。
 
 ### 播放

@@ -4,7 +4,7 @@
 
 | 来源 | 内容 | 依赖 |
 | --- | --- | --- |
-| 豆瓣 | 电影/剧集分类 + 标签（热门、最新、高分等），分页加载 | 无 |
+| 豆瓣 | 电影/剧集分类 + 标签（热门、最新、高分等），一次取 50 条并全部渲染 | 无 |
 | Bangumi 新番放送 | 每日放送表，按星期筛选（周一~周日），一次全量 | 无，[api.bgm.tv](https://github.com/bangumi/api) 免 key |
 | 影视榜单 | 豆瓣五个周榜（电影/国产剧/海外剧/国内外综艺）+ 百度热播剧，chips 切换 | [60s API](https://github.com/vikiboss/60s) 免 key，见 `60S_API_BASE` |
 
@@ -16,7 +16,8 @@
 
 - 上游 `movie.douban.com/j/search_subjects`，服务端伪装 UA/Referer 直连；
 - 直连被拒时降级到 `FALLBACK_CORS_PROXY` 环境变量指定的代理；
-- 缓存 10 分钟。
+- 缓存 10 分钟；
+- 一次取 50 条并**全部渲染**（卡片图片 `loading="lazy"`，视口外的图不会请求）。此前有一个「加载更多」按钮，但它只是把本地数组的切片从 25 条加到 50 条——不发请求、不取数据，反倒打断浏览，已移除。
 
 ### Bangumi（`/api/bangumi/calendar`）
 
