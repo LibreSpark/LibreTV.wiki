@@ -15,8 +15,9 @@
 | `DEFAULT_LIVE_SOURCES` | 否 | — | 预置直播源（M3U 订阅），JSON 数组，见下文 [预置直播源](#预置直播源default_live_sources) |
 | `DEFAULT_SUBSCRIPTIONS` | 否 | — | 预置数据源订阅（LibreTV-SourceList JSON 链接），JSON 数组，见下文 [预置数据源订阅](#预置数据源订阅default_subscriptions) |
 | `LIVE_ALLOW_PRIVATE` | 否 | `false` | 设为 `1` 时允许直播流代理访问内网/保留地址（自建 IPTV 场景，如 `http://192.168.x.x`），默认关闭以维持 SSRF 防护 |
-| `60S_API_BASE` | 否 | `https://60s.viki.moe` | 影视榜单推荐源（豆瓣周榜/百度热播）使用的 [60s API](https://github.com/vikiboss/60s) 实例地址。服务端每类榜单缓存 1 小时，官方公共实例限流下通常够用；高频使用可用 `docker run -d -p 4399:4399 vikiboss/60s:latest` 自部署后指向它 |
-| `DEBUG` | 否 | `false` | 调试日志 |
+| `60S_API_BASE` | 否 | `https://60s.crystelf.top` | 影视榜单推荐源（豆瓣周榜/百度热播）使用的 [60s API](https://github.com/vikiboss/60s) 实例地址。服务端每类榜单缓存 1 小时，官方公共实例限流下通常够用；高频使用可用 `docker run -d -p 4399:4399 vikiboss/60s:latest` 自部署后指向它 |
+| `FALLBACK_CORS_PROXY` | 否 | — | 豆瓣推荐数据直连被拒时降级使用的 CORS 代理地址，见 [Recommendations](Recommendations) |
+| `COOKIE_SECURE` | 否 | 按请求协议自动推导 | 显式覆盖会话 cookie 的 `Secure` 标记（`true` / `false`）。反向代理未传递 `x-forwarded-proto` 导致 HTTPS 下「密码正确却无法登录」时设为 `true`，见 [Deployment](Deployment) |
 
 > 旧版的 `CORS_ORIGIN`、`CACHE_MAX_AGE`、`BLOCKED_HOSTS`、`BLOCKED_IP_PREFIXES`、`FILTERED_HEADERS` 在重构版中已内化为安全默认值，不再需要配置。
 
