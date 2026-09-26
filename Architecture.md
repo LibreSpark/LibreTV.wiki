@@ -63,9 +63,8 @@ libretv/
 │       ├── store.ts                # Zustand 全局设置（含直播订阅/收藏/最近、点播源健康度与自动停用）
 │       ├── client-api.ts           # 客户端 API 封装（401 → 全局登录框）
 │       └── utils.ts                # 时间格式化、图片代理 URL、sha256 等
-├── docs/                           # 本 Wiki
 ├── Dockerfile / docker-compose.yml
-└── README.md
+└── README.md                       # 精简版说明，细节指向本 Wiki（独立仓库 libretv-wiki）
 ```
 
 ## 组件一览

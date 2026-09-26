@@ -79,6 +79,8 @@ docker compose up -d --build
 
 ### docker-compose.yml
 
+> 以下为快照，以仓库内 [`docker-compose.yml`](https://github.com/LibreSpark/LibreTV/blob/main/docker-compose.yml) 为准（含完整注释）。
+
 ```yaml
 services:
   libretv:
@@ -94,6 +96,8 @@ services:
       - PASSWORD=${PASSWORD:?请在 .env 中设置 PASSWORD}
       # 可选：会话/代理签名密钥（多实例部署建议显式设置：openssl rand -hex 32）
       # - PROXY_SECRET=your-secret
+      # 可选：Cookie Secure 策略覆盖（不设置时按请求协议自动推导）
+      # - COOKIE_SECURE=true
       # 可选：预置采集站（JSON 数组），用户端自动出现且默认勾选
       # - DEFAULT_SOURCES=[{"name":"示例源","url":"https://example.com/api.php/provide/vod"}]
       # 可选：预置直播源（M3U 订阅，JSON 数组），epg 为可选节目单地址
@@ -107,11 +111,12 @@ services:
       # - MAX_RETRIES=1
       # 可选：每个搜索源最多抓取的页数（1-50，默认 5），调大会显著增加上游请求量
       # - SEARCH_MAX_PAGES=5
+      # 可选：单个搜索源的总死线（毫秒，3s-60s，默认 10000），到点中断该源并标记超时
+      # - SEARCH_SOURCE_TIMEOUT_MS=10000
       # 可选：代理请求 UA（豆瓣防盗链等场景）
       # - USER_AGENT=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36
       # 可选：影视榜单推荐源（60s API）实例地址，官方公共实例有限流
-      # - 60S_API_BASE=https://60s.viki.moe
-      # - DEBUG=false
+      # - 60S_API_BASE=https://60s.crystelf.top
 ```
 
 配套的 `.env`（与 compose 同级）。`${PASSWORD:?...}` 在缺少该文件时会在启动时直接报错提醒：
@@ -181,11 +186,6 @@ curl -i "http://localhost:8080/api/proxy/http%3A%2F%2F127.0.0.1%3A8080%2F" | hea
 - 旧版 localStorage 各零散 key 不会被读取，仅识别标准导出 JSON；
 - 旧版的 `PASSWORD` 环境变量直接沿用（明文比对改为服务端恒定时间比较，用户无感知）。
 
-## 开发
+## 本地开发
 
-```bash
-npm install
-PASSWORD=dev-password npm run dev    # http://localhost:8080
-npm run typecheck                    # TypeScript 检查
-npm test                             # 单元测试（cms-parser / m3u8 / ssrf）
-```
+见 [Development](Development)（开发环境、测试、发布流程与文档结构说明）。
