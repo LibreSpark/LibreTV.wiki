@@ -14,6 +14,7 @@
 | `DEFAULT_SOURCES` | 否 | — | 预置采集站，JSON 数组，见下文 [预置采集站](#预置采集站default_sources) |
 | `DEFAULT_LIVE_SOURCES` | 否 | — | 预置直播源（M3U 订阅），JSON 数组，见下文 [预置直播源](#预置直播源default_live_sources) |
 | `DEFAULT_SUBSCRIPTIONS` | 否 | — | 预置数据源订阅（LibreTV-SourceList JSON 链接），JSON 数组，见下文 [预置数据源订阅](#预置数据源订阅default_subscriptions) |
+| `DEFAULT_RECOMMEND_SOURCE` | 否 | `hot-list` | 首页推荐数据源的默认值（`douban` / `bangumi` / `hot-list`），见下文 [首页推荐数据源默认值](#首页推荐数据源默认值default_recommend_source) |
 | `LIVE_ALLOW_PRIVATE` | 否 | `false` | 设为 `1` 时允许直播流代理访问内网/保留地址（自建 IPTV 场景，如 `http://192.168.x.x`），默认关闭以维持 SSRF 防护 |
 | `60S_API_BASE` | 否 | `https://60s.crystelf.top` | 影视榜单推荐源（豆瓣周榜/百度热播）使用的 [60s API](https://github.com/vikiboss/60s) 实例地址。服务端每类榜单缓存 1 小时，官方公共实例限流下通常够用；高频使用可用 `docker run -d -p 4399:4399 vikiboss/60s:latest` 自部署后指向它 |
 | `FALLBACK_CORS_PROXY` | 否 | — | 豆瓣推荐数据直连被拒时降级使用的 CORS 代理地址，见 [Recommendations](Recommendations) |
@@ -62,6 +63,18 @@ DEFAULT_SUBSCRIPTIONS=["https://example.com/sources.json",{"url":"https://exampl
 - **失败回退**：拉取失败时保留上次成功导入的数据，下次启动自动重试，不影响站点运行；
 - **用户删除**：同步成功过的预置订阅被用户删除后，不会被自动加回；从未同步成功的则会持续重试直至成功；
 - 远端清单由部署者自行托管（gist / 私有仓库 raw 均可），更新源列表无需修改容器配置或重启。
+
+### 首页推荐数据源默认值（DEFAULT_RECOMMEND_SOURCE）
+
+首页「推荐」区支持豆瓣热门、Bangumi 新番放送、影视热榜三种数据源，用户的选择保存在浏览器本地，出厂默认为影视热榜。部署者可通过该变量为所有用户指定默认项（对应 [issue #918](https://github.com/LibreSpark/LibreTV/issues/918) 的场景：换浏览器、清缓存或无痕模式下不再回落到热榜）：
+
+```bash
+DEFAULT_RECOMMEND_SOURCE=douban
+```
+
+- 可选值：`douban`（豆瓣热门）/ `bangumi`（Bangumi 每日放送）/ `hot-list`（影视热榜）；取值非法时告警并忽略，不影响站点运行；
+- **仅对未主动选择过的用户生效**：用户一旦在设置中主动选择过推荐数据源（或偏好已不是出厂默认值），部署者的默认值不再覆盖——用户的选择始终优先；
+- 经 `/api/status` 下发，仅影响首页推荐区的初始展示，不影响其他功能。
 
 ## 运行时设置（用户级）
 
