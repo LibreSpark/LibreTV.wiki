@@ -15,6 +15,7 @@
 | `DEFAULT_LIVE_SOURCES` | 否 | — | 预置直播源（M3U 订阅），JSON 数组，见下文 [预置直播源](#预置直播源default_live_sources) |
 | `DEFAULT_SUBSCRIPTIONS` | 否 | — | 预置数据源订阅（LibreTV-SourceList JSON 链接），JSON 数组，见下文 [预置数据源订阅](#预置数据源订阅default_subscriptions) |
 | `DEFAULT_RECOMMEND_SOURCE` | 否 | `hot-list` | 首页推荐数据源的默认值（`douban` / `bangumi` / `hot-list`），见下文 [首页推荐数据源默认值](#首页推荐数据源默认值default_recommend_source) |
+| `DEFAULT_IMAGE_MODE` | 否 | `direct` | 封面图加载方式的默认值（`direct` / `proxy`），见下文 [封面图加载方式默认值](#封面图加载方式默认值default_image_mode) |
 | `LIVE_ALLOW_PRIVATE` | 否 | `false` | 设为 `1` 时允许直播流代理访问内网/保留地址（自建 IPTV 场景，如 `http://192.168.x.x`），默认关闭以维持 SSRF 防护 |
 | `60S_API_BASE` | 否 | `https://60s.crystelf.top` | 影视榜单推荐源（豆瓣周榜/百度热播）使用的 [60s API](https://github.com/vikiboss/60s) 实例地址。服务端每类榜单缓存 1 小时，官方公共实例限流下通常够用；高频使用可用 `docker run -d -p 4399:4399 vikiboss/60s:latest` 自部署后指向它 |
 | `FALLBACK_CORS_PROXY` | 否 | — | 豆瓣推荐数据直连被拒时降级使用的 CORS 代理地址，见 [Recommendations](Recommendations) |
@@ -76,6 +77,19 @@ DEFAULT_RECOMMEND_SOURCE=douban
 - **仅对未主动选择过的用户生效**：用户一旦在设置中主动选择过推荐数据源（或偏好已不是出厂默认值），部署者的默认值不再覆盖——用户的选择始终优先；
 - 经 `/api/status` 下发，仅影响首页推荐区的初始展示，不影响其他功能。
 
+### 封面图加载方式默认值（DEFAULT_IMAGE_MODE）
+
+封面图加载方式（直连优先 / 内置代理 / 自定义代理）的用户选择保存在浏览器本地，出厂默认为直连优先。部署者可通过该变量为所有用户指定默认项：
+
+```bash
+DEFAULT_IMAGE_MODE=proxy
+```
+
+- 可选值：`direct`（直连优先，最省服务器流量）/ `proxy`（内置代理优先，最稳定，消耗服务器流量）；取值非法时告警并忽略，不影响站点运行；
+- **不开放 `custom`**：自定义代理模板是每用户手填的本地配置，没有全局模板可下发，强设 `custom` 只会让未填模板的用户静默退化为直连；
+- **仅对未主动选择过的用户生效**：用户一旦在设置中主动选择过加载方式（或偏好已不是出厂默认值），部署者的默认值不再覆盖——用户的选择始终优先；
+- 经 `/api/status` 下发，仅影响封面图的初始加载方式；各方式的行为与降级链见下文 [封面图加载方式](#封面图加载方式设置--偏好设置--封面图加载)。
+
 ## 运行时设置（用户级）
 
 以下设置保存在每个用户浏览器的 localStorage（键 `libretv-settings`），通过「设置」抽屉修改：
@@ -132,9 +146,10 @@ DEFAULT_RECOMMEND_SOURCE=douban
 | 方式 | 加载链 |
 | --- | --- |
 | 直连优先（默认） | 原站直连 → 豆瓣封面自动换公共镜像（cmliussss 腾讯/阿里 CDN，实测可绕过豆瓣防盗链）→ 回退内置代理 → 占位图。最省服务器流量 |
-| 内置代理 | 全部封面经 `/api/proxy?url=` 转发（带豆瓣 Referer 伪装），最稳定，消耗服务器流量 |
-| 自定义代理 | 模板字符串，`{url}` 为编码后的原图地址；不含占位符则直接拼接 |
+| 内置代理 | 全部封面优先经 `/api/proxy?url=` 转发（带豆瓣 Referer 伪装）→ 失败自动回退公共镜像（仅豆瓣图）→ 原站直连，代理不再是单点。最稳定，消耗服务器流量 |
+| 自定义代理 | 模板字符串，`{url}` 为编码后的原图地址；不含占位符则直接拼接。单一地址不降级，模板错误会显式暴露 |
 
+- 部署者可通过 `DEFAULT_IMAGE_MODE` 为所有用户指定默认加载方式（直连优先 / 内置代理），见上文 [封面图加载方式默认值](#封面图加载方式默认值default_image_mode)；
 - 代理地址为查询串形式（`?url=`）：路径里的 `%2F` 会被 EdgeOne 等网关在路由前解码，查询串不受影响，全平台行为一致；旧路径形式仍兼容；
 - 封面 `<img>` 均带 `referrerPolicy="no-referrer"`，不向图床暴露来源页；
 - 经代理转发的图片响应缓存 30 天（分片 / key 保守 1 小时）。

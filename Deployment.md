@@ -104,6 +104,8 @@ services:
       # - DEFAULT_LIVE_SOURCES=[{"name":"示例直播源","url":"https://example.com/list.m3u","epg":"https://example.com/epg.xml.gz"}]
       # 可选：预置数据源订阅（SourceList JSON 链接，一次下发点播源 + 直播源，超 24h 静默刷新）
       # - DEFAULT_SUBSCRIPTIONS=["https://example.com/sources.json"]
+      # 可选：封面图加载方式默认值（direct 直连优先 / proxy 内置代理优先，仅对未主动选择过的用户生效）
+      # - DEFAULT_IMAGE_MODE=proxy
       # 可选：自建内网 IPTV 放行（对拉列表、测活、拉流三阶段同时生效，默认关闭以维持 SSRF 防护）
       # - LIVE_ALLOW_PRIVATE=1
       # 可选：代理上游请求超时（毫秒）与重试次数
