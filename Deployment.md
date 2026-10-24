@@ -42,8 +42,8 @@ git push --tags
 与 `/api/status` 返回值脱节），再跑类型检查与单测，通过则构建 `linux/amd64` + `linux/arm64`
 双架构镜像并推送，产出三个 tag：
 
-- `ghcr.io/librespark/libretv:2.0.1`（完整版本）
-- `ghcr.io/librespark/libretv:2.0`（次版本）
+- `ghcr.io/librespark/libretv:<版本>`（完整版本）
+- `ghcr.io/librespark/libretv:<主.次>`（次版本）
 - `ghcr.io/librespark/libretv:latest`
 
 无需配置任何 secrets，`GITHUB_TOKEN` 由 GitHub 自动注入并具备 `packages: write` 权限。
@@ -60,7 +60,7 @@ docker compose pull && docker compose up -d     # 拉取 ghcr.io/librespark/libr
 锁定特定版本时在 `.env` 中设置：
 
 ```bash
-LIBRETV_IMAGE=ghcr.io/librespark/libretv:2.0.1
+LIBRETV_IMAGE=ghcr.io/librespark/libretv:<版本>
 ```
 
 ### 本地源码构建（不经过 CI）
@@ -128,7 +128,7 @@ PASSWORD=your-strong-password
 # 可选：会话/代理签名密钥，单实例可不设（不设时从 PASSWORD 派生）
 # PROXY_SECRET=            # openssl rand -hex 32
 # 可选：锁定镜像版本
-# LIBRETV_IMAGE=ghcr.io/librespark/libretv:2.7.0
+# LIBRETV_IMAGE=ghcr.io/librespark/libretv:<版本>
 ```
 
 几点说明：
@@ -137,6 +137,41 @@ PASSWORD=your-strong-password
 - **无需挂载卷**：服务无状态，升级即 `docker compose pull && docker compose up -d`，用户数据留在浏览器端；
 - 建议用反向代理（Nginx / Caddy）终结 HTTPS 后转发到 8080，避免密码在公网明文传输；登录本身不依赖 HTTPS——会话 cookie 的 `Secure` 按 `x-forwarded-proto` 自动推导，纯 HTTP 部署也能正常登录；
 - 各变量含义与默认值见 [Configuration](Configuration)。
+
+## 免 Docker（预构建包）
+
+每个版本都在 [Releases](https://github.com/LibreSpark/LibreTV/releases) 附一个 `libretv-<版本>-standalone.tar.gz` 与对应的 `SHA256SUMS`，解压后直接用 Node 启动——不需要 Docker，也不需要构建。要求 Node.js ≥ 18。
+
+```bash
+VER=<版本>    # 以 Releases 中的实际版本为准，也可用 /api/status 返回的 version 核对
+curl -LO "https://github.com/LibreSpark/LibreTV/releases/download/v${VER}/libretv-${VER}-standalone.tar.gz"
+curl -LO "https://github.com/LibreSpark/LibreTV/releases/download/v${VER}/SHA256SUMS"
+sha256sum -c SHA256SUMS
+
+mkdir -p libretv                      # 包内没有顶层目录，目标目录必须先存在
+tar -xzf "libretv-${VER}-standalone.tar.gz" -C libretv
+cd libretv
+PASSWORD=your-password PORT=8080 node server.js
+```
+
+Windows（PowerShell，Windows 10 及以上自带 `tar`）：
+
+```powershell
+mkdir libretv
+tar -xzf .\libretv-<版本>-standalone.tar.gz -C .\libretv
+cd libretv
+$env:PASSWORD="your-password"; $env:PORT="8080"; node .\server.js
+```
+
+> 在 Git Bash 里启动时，`HOSTNAME` 会被设成机器名，而 `server.js` 拿它当绑定地址；若出现绑定异常，显式指定 `$env:HOSTNAME="127.0.0.1"`（仅本机）或 `"0.0.0.0"`（局域网可访问）。
+
+几点说明：
+
+- 包内是 Next.js standalone 产物（`server.js` + `public` + 静态资源 + 运行时依赖），**与 CPU 架构无关**，x86_64 / arm64 / armv7 都能跑，适合用不了 Docker 的设备（如 ARMv7 路由器）；
+- **不传 `PORT` 时监听 3000**（`server.js` 的默认值），与镜像内的 8080 不同，按需显式指定；
+- 包内**不含 `.env`**，所有配置走环境变量，语义与 Docker 部署完全一致，见 [Configuration](Configuration)；
+- 包内不含 `sharp`（本项目不开图片优化，封面走代理原图），因此不带任何平台相关的原生模块；
+- 升级即下载新版包、解压到新目录后切换，用户数据在浏览器端，无需迁移。
 
 ## 手动部署
 
