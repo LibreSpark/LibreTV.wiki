@@ -135,7 +135,7 @@ PASSWORD=your-strong-password
 
 - JSON 数组形式的变量（`DEFAULT_SOURCES` / `DEFAULT_LIVE_SOURCES` / `DEFAULT_SUBSCRIPTIONS`）必须是合法 JSON，解析失败只会告警并**整体忽略**，不影响站点启动；
 - **无需挂载卷**：服务无状态，升级即 `docker compose pull && docker compose up -d`，用户数据留在浏览器端；
-- 生产环境需用反向代理（Nginx / Caddy）终结 HTTPS 后转发到 8080，否则会话 cookie（带 `Secure`）会被浏览器丢弃，表现为"密码正确却无法登录"；
+- 建议用反向代理（Nginx / Caddy）终结 HTTPS 后转发到 8080，避免密码在公网明文传输；登录本身不依赖 HTTPS——会话 cookie 的 `Secure` 按 `x-forwarded-proto` 自动推导，纯 HTTP 部署也能正常登录；
 - 各变量含义与默认值见 [Configuration](Configuration)。
 
 ## 手动部署
@@ -152,8 +152,7 @@ PASSWORD=your-password npm start          # 默认 8080 端口
 
 ### 生产建议
 
-- 使用反向代理（Nginx / Caddy）终结 HTTPS，转发到 8080；
-- 会话 Cookie 在生产环境（`NODE_ENV=production`）下自动启用 `Secure`，需 HTTPS 访问；
+- 使用反向代理（Nginx / Caddy）终结 HTTPS，转发到 8080，并确保传递 `x-forwarded-proto`（cookie 的 `Secure` 由它推导；未传递时不影响登录，只是少一层保护，可用 `COOKIE_SECURE=true` 强制）；
 - 设置 `PROXY_SECRET` 而非依赖 PASSWORD 派生，避免更换密码导致全员会话失效以外的副作用。
 
 ## 环境变量

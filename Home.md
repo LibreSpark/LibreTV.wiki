@@ -22,7 +22,7 @@ npm install
 PASSWORD=dev-password npm run dev   # http://localhost:8080
 ```
 
-生产部署务必通过 HTTPS 访问（localhost 除外），否则会话 cookie 会被浏览器丢弃——表现为「密码正确却无法登录」，详见 [部署](Deployment)。
+对外提供服务建议套上 HTTPS（密码在 POST body 中明文传输）；登录本身不依赖 HTTPS——会话 cookie 的 `Secure` 按请求协议自动推导，纯 HTTP 也能正常登录，详见 [部署](Deployment)。
 
 ## 文档目录
 

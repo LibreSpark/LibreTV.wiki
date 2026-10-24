@@ -9,7 +9,7 @@
 - 登录：`POST /api/auth`，body 携带明文密码（**不走 URL**，避免进访问日志）；
 - 服务端用 SHA-256 摘要做**恒定时间比较**（`crypto.timingSafeEqual`），不暴露时序信息；
 - 通过后签发会话 Cookie：`ltv_session = <过期时间戳>.<HMAC-SHA256(密钥, 时间戳)>`；
-  - `httpOnly`（JS 不可读）、`SameSite=Lax`、生产环境 `Secure`、有效期 90 天；
+  - `httpOnly`（JS 不可读）、`SameSite=Lax`、有效期 90 天；`Secure` 按 `x-forwarded-proto` 推导，可用 `COOKIE_SECURE` 显式覆盖；
   - 密钥 = `PROXY_SECRET`，未设置时从 `PASSWORD` 派生；
 - 所有 `/api/*`（除 status/登录外）通过 `guardRequest` 校验会话，未登录返回 401，客户端全局弹出登录框。
 
